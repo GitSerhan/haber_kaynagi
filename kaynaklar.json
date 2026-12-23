@@ -1,0 +1,41 @@
+{
+ "gunluk_sinir": 7,
+ "engelli_kelimeler": ["magazin","ünlü","burç","futbol","transfer","şok","inanamayacaksınız","you won't believe","celebrity","royal family","horoscope","football","deals","best deals","discount"],
+ "turkiye_kelimeleri": ["turkey","turkish","türkiye","turkiye","erdogan","erdoğan","ankara","istanbul"],
+ "kategoriler": {
+  "Türkiye (dış basın)": {"sadece_turkiye": true, "kaynaklar": [
+   ["The Guardian","https://www.theguardian.com/world/turkey/rss"],
+   ["BBC","https://feeds.bbci.co.uk/news/world/europe/rss.xml"],
+   ["New York Times","https://rss.nytimes.com/services/xml/rss/nyt/World.xml"],
+   ["AP","https://news.google.com/rss/search?q=Turkey+site:apnews.com+when:3d&hl=en-US&gl=US&ceid=US:en"],
+   ["DW","https://rss.dw.com/rdf/rss-en-all"],
+   ["France 24","https://www.france24.com/en/rss"],
+   ["Meduza","https://meduza.io/rss/en/all"],
+   ["TASS (Rus devlet medyası)","https://tass.com/rss/v2.xml"],
+   ["CGTN (Çin devlet medyası)","https://www.cgtn.com/subscribe/rss/section/world.xml"],
+   ["Xinhua (Çin devlet medyası)","https://news.google.com/rss/search?q=Turkiye+site:news.cn+when:3d&hl=en-US&gl=US&ceid=US:en"]
+  ]},
+  "Yapay zekâ": {"kaynaklar": [
+   ["MIT Technology Review","https://www.technologyreview.com/topic/artificial-intelligence/feed/"],
+   ["arXiv cs.AI","https://rss.arxiv.org/rss/cs.AI"]
+  ]},
+  "Bilim": {"kaynaklar": [
+   ["Quanta","https://www.quantamagazine.org/feed/"],
+   ["ScienceDaily","https://www.sciencedaily.com/rss/top/science.xml"],
+   ["Evrim Ağacı","https://evrimagaci.org/rss.xml"]
+  ]},
+  "Teknoloji": {"kaynaklar": [
+   ["Ars Technica","https://feeds.arstechnica.com/arstechnica/index"],
+   ["Webrazzi","https://webrazzi.com/feed/"]
+  ]},
+  "Sosyoloji ve kültür": {"kaynaklar": [
+   ["The Conversation","https://theconversation.com/global/articles.atom"],
+   ["e-skop","https://news.google.com/rss/search?q=site:e-skop.com&hl=tr&gl=TR&ceid=TR:tr"],
+   ["Birikim","https://news.google.com/rss/search?q=site:birikimdergisi.com&hl=tr&gl=TR&ceid=TR:tr"]
+  ]},
+  "Felsefe": {"kaynaklar": [
+   ["Aeon","https://aeon.co/feed.rss"],
+   ["Daily Nous","https://dailynous.com/feed/"]
+  ]}
+ }
+}
