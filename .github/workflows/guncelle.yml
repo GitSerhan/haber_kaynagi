@@ -20,6 +20,8 @@ jobs:
           python-version: "3.12"
       - run: pip install feedparser
       - run: python topla.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: .
