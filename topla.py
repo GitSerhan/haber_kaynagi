@@ -11,6 +11,11 @@ def kalip(kelimeler):
 engel = kalip(ayar["engelli_kelimeler"])
 turkiye = kalip(ayar["turkiye_kelimeleri"])
 simdi = time.time()
+try:
+    eski = json.load(urlopen("https://gitserhan.github.io/haber_kaynagi/haberler.json", timeout=30))["kategoriler"]
+except Exception as hata:
+    print("Önceki haberler okunamadı:", hata)
+    eski = {}
 YEDEK = {}
 YAVAS = ("e-skop", "Birikim")  # seyrek yayın yapanlar
 sonuc = {"guncelleme": int(simdi), "kategoriler": {}, "sorunlu": []}
@@ -38,7 +43,8 @@ for ad, kat in ayar["kategoriler"].items():
             for e in akis.entries:
                 baslik = html.unescape(e.get("title", "")).strip()
                 ozet = html.unescape(re.sub("<[^>]+>", " ", e.get("summary", "")))
-                ozet = " ".join(ozet.split())[:240]
+                tam = " ".join(ozet.split())
+                ozet = tam[:240]
                 if "news.google.com" in adres:
                     ozet = ""
                 tarih = e.get("published_parsed") or e.get("updated_parsed")
@@ -46,7 +52,7 @@ for ad, kat in ayar["kategoriler"].items():
                 metin = baslik + " " + ozet
                 if not baslik or engel.search(metin):
                     continue
-                if kat.get("sadece_turkiye") and not turkiye.search(metin):
+                if kat.get("sadece_turkiye") and kaynak != "The Guardian" and not turkiye.search(baslik + " " + tam):
                     continue
                 # Haberde 3 günden, diğer konularda 10 günden eskileri alma
                 gun = 7 if kat.get("sadece_turkiye") else (30 if kaynak in YAVAS else 10)
@@ -59,6 +65,14 @@ for ad, kat in ayar["kategoriler"].items():
             if secilen:
                 break
         listeler.append(secilen)
+    if kat.get("sadece_turkiye"):
+        adlar = [k for k, _ in kat["kaynaklar"]]
+        linkler = {h["link"] for liste in listeler for h in liste}
+        for h in eski.get(ad, []):
+            if h["link"] not in linkler and h["kaynak"] in adlar and simdi - h["zaman"] <= 7 * 86400:
+                listeler[adlar.index(h["kaynak"])].append(h)
+        for liste in listeler:
+            liste.sort(key=lambda x: -x["zaman"])
     # Tek kaynak listeyi doldurmasın: sırayla her kaynaktan birer tane al
     karisik, gorulen = [], set()
     for sira in range(ayar["gunluk_sinir"]):
