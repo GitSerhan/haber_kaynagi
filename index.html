@@ -29,7 +29,10 @@ p{margin:0 0 .5rem;color:var(--soluk)}
 .ust{display:flex;justify-content:space-between;gap:.5rem}
 .kaynak{color:var(--vurgu);font-weight:600}
 .devlet{color:var(--uyari)}
-article button{padding:0;color:var(--vurgu)}
+article button{padding:.3rem 0;margin-right:1.2rem;color:var(--vurgu)}
+h2{cursor:pointer}
+.detay{border-top:1px solid var(--cizgi);padding-top:.6rem;margin-top:.4rem}
+.detay ul{padding-left:1.1rem;margin:0 0 .6rem}
 </style>
 </head>
 <body>
@@ -78,10 +81,23 @@ function ciz() {
     ekle(ust, "small", h.kaynak).className = h.kaynak.includes("devlet") ? "devlet" : "kaynak";
     if (h.zaman) ekle(ust, "small", new Date(h.zaman * 1000).toLocaleDateString("tr-TR", {day: "numeric", month: "long"}));
     const tr = dil === "tr";
-    const baslik = ekle(ekle(a, "h2", ""), "a", (tr && h.baslik_tr) || h.baslik);
-    if (/^https?:/.test(h.link)) { baslik.href = h.link; baslik.target = "_blank"; baslik.rel = "noopener"; }
+    const baslik = ekle(a, "h2", (tr && h.baslik_tr) || h.baslik);
     const ozet = (tr && h.ozet_tr) || h.ozet;
     if (ozet) ekle(a, "p", ozet);
+    const kutu = ekle(a, "div", ""); kutu.className = "detay"; kutu.hidden = true;
+    if (h.detay && h.detay.length) {
+      const ul = ekle(kutu, "ul", "");
+      h.detay.forEach(m => ekle(ul, "li", m));
+    } else ekle(kutu, "p", "Bu haber için ayrıntılı özet yok.");
+    if (/^https?:/.test(h.link)) {
+      const k = ekle(ekle(kutu, "small", ""), "a", "Kaynak sayfayı aç");
+      k.href = h.link; k.target = "_blank"; k.rel = "noopener";
+    }
+    const dugme = ekle(a, "button", "Detay");
+    dugme.onclick = baslik.onclick = () => {
+      kutu.hidden = !kutu.hidden;
+      dugme.textContent = kutu.hidden ? "Detay" : "Kapat";
+    };
     const var_ = saklanan.some(s => s.link === h.link);
     ekle(a, "button", var_ ? "Listeden çıkar" : "Sonra oku").onclick = () => {
       saklanan = var_ ? saklanan.filter(s => s.link !== h.link) : [h, ...saklanan];
@@ -94,7 +110,7 @@ fetch("haberler.json", {cache: "no-store"}).then(r => r.json()).then(d => {
   veri = d;
   secili = Object.keys(d.kategoriler)[0];
   $("durum").textContent = "Son güncelleme: " + new Date(d.guncelleme * 1000).toLocaleString("tr-TR");
-  if (d.sorunlu.length) $("sorun").textContent = "Ulaşılamayan kaynaklar: " + d.sorunlu.join(", ");
+  $("sorun").textContent = [d.uyari, d.sorunlu.length ? "Ulaşılamayan kaynaklar: " + d.sorunlu.join(", ") : ""].filter(Boolean).join(" ");
   ciz();
 }).catch(() => $("durum").textContent = "Haberler henüz hazır değil. GitHub'da Actions sekmesini kontrol et.");
 </script>
