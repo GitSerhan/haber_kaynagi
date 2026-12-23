@@ -11,40 +11,51 @@ def kalip(kelimeler):
 engel = kalip(ayar["engelli_kelimeler"])
 turkiye = kalip(ayar["turkiye_kelimeleri"])
 simdi = time.time()
+YEDEK = {"The Guardian": "theguardian.com", "BBC": "bbc.com", "New York Times": "nytimes.com",
+         "DW": "dw.com", "France 24": "france24.com", "Meduza": "meduza.io",
+         "TASS (Rus devlet medyası)": "tass.com", "CGTN (Çin devlet medyası)": "cgtn.com"}
 sonuc = {"guncelleme": int(simdi), "kategoriler": {}, "sorunlu": []}
 
 for ad, kat in ayar["kategoriler"].items():
     listeler = []
-    for kaynak, adres in kat["kaynaklar"]:
-        try:
-            istek = Request(adres, headers={"User-Agent": "Mozilla/5.0 haber-okuyucu"})
-            akis = feedparser.parse(urlopen(istek, timeout=30).read())
-            if not akis.entries:
-                raise ValueError("boş")
-        except Exception as hata:
-            print("SORUN:", kaynak, hata)
-            sonuc["sorunlu"].append(kaynak)
-            continue
-        secilen = []
-        for e in akis.entries:
-            baslik = html.unescape(e.get("title", "")).strip()
-            ozet = html.unescape(re.sub("<[^>]+>", " ", e.get("summary", "")))
-            ozet = " ".join(ozet.split())[:240]
-            if "news.google.com" in adres:
-                ozet = ""
-            tarih = e.get("published_parsed") or e.get("updated_parsed")
-            an = calendar.timegm(tarih) if tarih else 0
-            metin = baslik + " " + ozet
-            if not baslik or engel.search(metin):
-                continue
-            if kat.get("sadece_turkiye") and not turkiye.search(metin):
-                continue
-            # Haberde 3 günden, diğer konularda 10 günden eskileri alma
-            gun = 3 if kat.get("sadece_turkiye") else 10
-            if an and simdi - an > gun * 86400:
-                continue
-            secilen.append({"baslik": baslik, "ozet": ozet, "link": e.get("link", ""), "kaynak": kaynak, "zaman": an})
-        secilen.sort(key=lambda x: -x["zaman"])
+    for kaynak, ana_adres in kat["kaynaklar"]:
+        adresler = [ana_adres]
+        alan = YEDEK.get(kaynak)
+        if alan:  # doğrudan akıştan haber çıkmazsa Google News'ten dene
+            adresler.append("https://news.google.com/rss/search?q=Turkey+site:" + alan + "+when:3d&hl=en-US&gl=US&ceid=US:en")
+        for adres in adresler:
+            try:
+                istek = Request(adres, headers={"User-Agent": "Mozilla/5.0 haber-okuyucu"})
+                akis = feedparser.parse(urlopen(istek, timeout=30).read())
+                if not akis.entries:
+                    raise ValueError("boş")
+            except Exception as hata:
+                print("SORUN:", kaynak, hata)
+                sonuc["sorunlu"].append(kaynak)
+                akis = feedparser.FeedParserDict(entries=[])
+            secilen = []
+            for e in akis.entries:
+                baslik = html.unescape(e.get("title", "")).strip()
+                ozet = html.unescape(re.sub("<[^>]+>", " ", e.get("summary", "")))
+                ozet = " ".join(ozet.split())[:240]
+                if "news.google.com" in adres:
+                    ozet = ""
+                tarih = e.get("published_parsed") or e.get("updated_parsed")
+                an = calendar.timegm(tarih) if tarih else 0
+                metin = baslik + " " + ozet
+                if not baslik or engel.search(metin):
+                    continue
+                if kat.get("sadece_turkiye") and not turkiye.search(metin):
+                    continue
+                # Haberde 3 günden, diğer konularda 10 günden eskileri alma
+                gun = 3 if kat.get("sadece_turkiye") else 10
+                if an and simdi - an > gun * 86400:
+                    continue
+                secilen.append({"baslik": baslik, "ozet": ozet, "link": e.get("link", ""), "kaynak": kaynak, "zaman": an})
+            secilen.sort(key=lambda x: -x["zaman"])
+            print(kaynak, "| okunan:", len(akis.entries), "| seçilen:", len(secilen))
+            if secilen:
+                break
         listeler.append(secilen)
     # Tek kaynak listeyi doldurmasın: sırayla her kaynaktan birer tane al
     karisik, gorulen = [], set()
