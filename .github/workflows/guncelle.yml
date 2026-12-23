@@ -1,0 +1,26 @@
+name: Haberleri guncelle
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4,15 * * *"   # Türkiye saatiyle 07:00 ve 18:00
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install feedparser
+      - run: python topla.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
