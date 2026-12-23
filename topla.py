@@ -1,5 +1,6 @@
 import json, re, html, calendar, time
 from urllib.request import Request, urlopen
+from urllib.parse import urlencode
 import feedparser
 
 ayar = json.load(open("kaynaklar.json", encoding="utf-8"))
@@ -53,6 +54,28 @@ for ad, kat in ayar["kategoriler"].items():
                 gorulen.add(liste[sira]["baslik"].lower())
                 karisik.append(liste[sira])
     sonuc["kategoriler"][ad] = karisik[:ayar["gunluk_sinir"]]
+
+def cevir(metin):
+    """Ücretsiz (resmi olmayan) Google çeviri adresi; hata olursa None döner."""
+    if not metin:
+        return ""
+    adres = "https://translate.googleapis.com/translate_a/single?" + urlencode(
+        {"client": "gtx", "sl": "auto", "tl": "tr", "dt": "t", "q": metin})
+    try:
+        istek = Request(adres, headers={"User-Agent": "Mozilla/5.0"})
+        veri = json.load(urlopen(istek, timeout=20))
+        return "".join(parca[0] for parca in veri[0] if parca[0])
+    except Exception as hata:
+        print("ÇEVİRİ SORUNU:", hata)
+        return None
+
+for liste in sonuc["kategoriler"].values():
+    for h in liste:
+        for alan in ("baslik", "ozet"):
+            ceviri = cevir(h[alan])
+            if ceviri is not None:
+                h[alan + "_tr"] = ceviri
+            time.sleep(0.3)
 
 json.dump(sonuc, open("haberler.json", "w", encoding="utf-8"), ensure_ascii=False)
 print({k: len(v) for k, v in sonuc["kategoriler"].items()})

@@ -6,22 +6,34 @@
 <title>Süzgeç</title>
 <link rel="manifest" href="manifest.json">
 <style>
-:root{--zemin:#f7f9f8;--yazi:#10201f;--soluk:#566866;--cizgi:#d5dedc;--vurgu:#0d6b63;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--zemin:#10201f;--yazi:#e6eeec;--soluk:#93a8a4;--cizgi:#2a403d;--vurgu:#e8b84a;color-scheme:dark}}
-body{margin:0 auto;max-width:42rem;padding:1rem;background:var(--zemin);color:var(--yazi);font:16px/1.55 system-ui,sans-serif}
-h1{font:600 1.8rem Georgia,serif;margin:.5rem 0 0}
-nav{display:flex;gap:.4rem;overflow-x:auto;padding:.8rem 0;position:sticky;top:0;background:var(--zemin)}
-button{font:inherit;color:var(--yazi);background:none;border:1px solid var(--cizgi);border-radius:2rem;padding:.3rem .8rem;white-space:nowrap;cursor:pointer}
-button[aria-pressed=true]{border-color:var(--vurgu);color:var(--vurgu);font-weight:600}
-article{padding:1rem 0;border-bottom:1px solid var(--cizgi);overflow-wrap:anywhere}
-h2{font:600 1.15rem/1.35 Georgia,serif;margin:0 0 .3rem}
+:root{--zemin:#f4f7f6;--kart:#fff;--yazi:#10201f;--soluk:#5a6c6a;--cizgi:#d8e1df;--vurgu:#0d6b63;--uyari:#9a4a12;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--zemin:#0f1d1c;--kart:#172928;--yazi:#e8efed;--soluk:#93a8a4;--cizgi:#2b4240;--vurgu:#e8b84a;--uyari:#f0a36b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:44rem;padding:env(safe-area-inset-top) 1rem 3rem;background:var(--zemin);color:var(--yazi);font:16px/1.6 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;padding:1.2rem 0 .8rem;border-bottom:3px solid var(--vurgu)}
+h1{font:700 2.2rem/1 Georgia,serif;margin:0}
+small{color:var(--soluk);font-size:.82rem}
+button{font:inherit;font-size:.9rem;color:var(--soluk);background:none;border:0;cursor:pointer;white-space:nowrap}
+#dil{display:flex;border:1px solid var(--cizgi);border-radius:.5rem;overflow:hidden}
+#dil button{padding:.3rem .7rem}
+#dil button[aria-pressed=true]{background:var(--vurgu);color:var(--zemin);font-weight:600}
+nav{display:flex;gap:1.2rem;overflow-x:auto;position:sticky;top:0;background:var(--zemin);border-bottom:1px solid var(--cizgi);margin-bottom:1rem}
+nav button{padding:.8rem 0 .6rem;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{color:var(--yazi);border-color:var(--vurgu);font-weight:600}
+article{background:var(--kart);border:1px solid var(--cizgi);border-radius:.6rem;padding:1rem 1.1rem;margin-bottom:.8rem;overflow-wrap:anywhere}
+article:first-child{border-left:5px solid var(--vurgu)}
+article:first-child h2{font-size:1.5rem}
+h2{font:700 1.18rem/1.35 Georgia,serif;margin:.3rem 0 .4rem}
 a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
-p{margin:.3rem 0}small{color:var(--soluk);display:block;margin-bottom:.4rem}
+p{margin:0 0 .5rem;color:var(--soluk)}
+.ust{display:flex;justify-content:space-between;gap:.5rem}
+.kaynak{color:var(--vurgu);font-weight:600}
+.devlet{color:var(--uyari)}
+article button{padding:0;color:var(--vurgu)}
 </style>
 </head>
 <body>
-<h1>Süzgeç</h1>
-<small id="durum">Yükleniyor…</small>
+<header><div><h1>Süzgeç</h1><small id="durum">Yükleniyor…</small></div><div id="dil"></div></header>
 <nav id="sekmeler"></nav>
 <main id="liste"></main>
 <small id="sorun"></small>
@@ -29,6 +41,8 @@ p{margin:.3rem 0}small{color:var(--soluk);display:block;margin-bottom:.4rem}
 let veri, secili;
 const $ = id => document.getElementById(id);
 let saklanan = [];
+let dil = "tr";
+try { dil = localStorage.getItem("dil") || "tr"; } catch (e) {}
 try { saklanan = JSON.parse(localStorage.getItem("sonra")) || []; } catch (e) {}
 
 function ekle(ust, etiket, metin) {
@@ -45,15 +59,29 @@ function ciz() {
     b.setAttribute("aria-pressed", ad === secili);
     b.onclick = () => { secili = ad; ciz(); scrollTo(0, 0); };
   });
+  $("dil").replaceChildren();
+  [["tr", "Türkçe"], ["asil", "Orijinal"]].forEach(([kod, ad]) => {
+    const b = ekle($("dil"), "button", ad);
+    b.setAttribute("aria-pressed", dil === kod);
+    b.onclick = () => {
+      dil = kod;
+      try { localStorage.setItem("dil", kod); } catch (e) {}
+      ciz();
+    };
+  });
   const haberler = secili === "Sonra oku" ? saklanan : veri.kategoriler[secili];
   $("liste").replaceChildren();
   if (!haberler.length) ekle($("liste"), "p", secili === "Sonra oku" ? "Kaydettiğin içerikler burada görünecek." : "Bu kategoride yeni içerik yok.");
   haberler.forEach(h => {
     const a = ekle($("liste"), "article", "");
-    const baslik = ekle(ekle(a, "h2", ""), "a", h.baslik);
+    const ust = ekle(a, "div", ""); ust.className = "ust";
+    ekle(ust, "small", h.kaynak).className = h.kaynak.includes("devlet") ? "devlet" : "kaynak";
+    if (h.zaman) ekle(ust, "small", new Date(h.zaman * 1000).toLocaleDateString("tr-TR", {day: "numeric", month: "long"}));
+    const tr = dil === "tr";
+    const baslik = ekle(ekle(a, "h2", ""), "a", (tr && h.baslik_tr) || h.baslik);
     if (/^https?:/.test(h.link)) { baslik.href = h.link; baslik.target = "_blank"; baslik.rel = "noopener"; }
-    ekle(a, "small", h.kaynak + (h.zaman ? ", " + new Date(h.zaman * 1000).toLocaleDateString("tr-TR", {day: "numeric", month: "long"}) : ""));
-    if (h.ozet) ekle(a, "p", h.ozet);
+    const ozet = (tr && h.ozet_tr) || h.ozet;
+    if (ozet) ekle(a, "p", ozet);
     const var_ = saklanan.some(s => s.link === h.link);
     ekle(a, "button", var_ ? "Listeden çıkar" : "Sonra oku").onclick = () => {
       saklanan = var_ ? saklanan.filter(s => s.link !== h.link) : [h, ...saklanan];
