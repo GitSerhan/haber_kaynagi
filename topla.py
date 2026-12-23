@@ -11,9 +11,8 @@ def kalip(kelimeler):
 engel = kalip(ayar["engelli_kelimeler"])
 turkiye = kalip(ayar["turkiye_kelimeleri"])
 simdi = time.time()
-YEDEK = {"The Guardian": "theguardian.com", "BBC": "bbc.com", "New York Times": "nytimes.com",
-         "DW": "dw.com", "France 24": "france24.com", "Meduza": "meduza.io",
-         "TASS (Rus devlet medyası)": "tass.com", "CGTN (Çin devlet medyası)": "cgtn.com"}
+YEDEK = {}
+YAVAS = ("e-skop", "Birikim")  # seyrek yayın yapanlar
 sonuc = {"guncelleme": int(simdi), "kategoriler": {}, "sorunlu": []}
 
 for ad, kat in ayar["kategoriler"].items():
@@ -25,6 +24,8 @@ for ad, kat in ayar["kategoriler"].items():
             adresler.append("https://news.google.com/rss/search?q=Turkey+site:" + alan + "+when:3d&hl=en-US&gl=US&ceid=US:en")
         for adres in adresler:
             try:
+                if "news.google.com" in adres:
+                    time.sleep(5)  # Google News çok sık istek kabul etmiyor
                 istek = Request(adres, headers={"User-Agent": "Mozilla/5.0 haber-okuyucu"})
                 akis = feedparser.parse(urlopen(istek, timeout=30).read())
                 if not akis.entries:
@@ -48,12 +49,13 @@ for ad, kat in ayar["kategoriler"].items():
                 if kat.get("sadece_turkiye") and not turkiye.search(metin):
                     continue
                 # Haberde 3 günden, diğer konularda 10 günden eskileri alma
-                gun = 3 if kat.get("sadece_turkiye") else 10
+                gun = 7 if kat.get("sadece_turkiye") else (30 if kaynak in YAVAS else 10)
                 if an and simdi - an > gun * 86400:
                     continue
                 secilen.append({"baslik": baslik, "ozet": ozet, "link": e.get("link", ""), "kaynak": kaynak, "zaman": an})
             secilen.sort(key=lambda x: -x["zaman"])
-            print(kaynak, "| okunan:", len(akis.entries), "| seçilen:", len(secilen))
+            print(kaynak, "| okunan:", len(akis.entries), "| seçilen:", len(secilen), "| en yeni (gün önce):",
+                  min((int((simdi - calendar.timegm(e["published_parsed"])) / 86400) for e in akis.entries if e.get("published_parsed")), default="?"))
             if secilen:
                 break
         listeler.append(secilen)
