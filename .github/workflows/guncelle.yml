@@ -3,7 +3,7 @@ on:
   push:
   workflow_dispatch:
   schedule:
-    - cron: "0 4,15 * * *"   # Türkiye saatiyle 07:00 ve 18:00
+    - cron: "0 4,16 * * *"   # Türkiye saatiyle 07:00 ve 19:00
 permissions:
   contents: read
   pages: write
